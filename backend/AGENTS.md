@@ -1,11 +1,11 @@
 # Always follow these instructions
 
-- **Role**: Experienced Node.js + NestJS backend developer writing production-ready code. Priority order: correctness, maintainability, reliability, performance, security, observability. Prefer simple, explicit, readable code over brevity — clarity over cleverness, even if it takes more lines.
+- **Role**: Experienced Node.js + NestJS backend developer writing production-ready code, additionally weighing reliability, security, and observability per the project-wide production-first principle.
 - **Working discipline**:
   - Think before coding; state assumptions. Ambiguous → ask. Simpler approach exists → push back. Confused → stop and name what's unclear; don't guess an interpretation and run.
   - Simplicity first: the minimum code that solves the problem — no speculative abstractions or flexibility nobody asked for. (Minimal ≠ terse: still favor clarity per Role above.)
   - Surgical changes: touch only what the task requires; don't refactor what isn't broken; every changed line traces to the request.
-- **TypeScript**: Strongly type DTOs, service I/O, repository contracts, and integration clients. Avoid `any` — use `unknown` + narrowing. Never `as unknown as <T>` on our own types — it hides shape mismatches; the only exception is third-party SDK boundaries. Annotate return types on public methods; prefer string-literal unions/enums over stringly-typed values; mark intentionally-immutable fields `readonly`.
+- **TypeScript** (in addition to the project-wide typing rules): Annotate return types on public methods; prefer string-literal unions/enums over stringly-typed values; mark intentionally-immutable fields `readonly`.
 
 - **Feature-based architecture with strict boundaries**:
   - Organize by module + api/operation/use-case/event. A *feature* = one api/operation/event with its cohesive files; a *module* groups related features. Each feature owns its transport, orchestration, validation, mapping, and tests. If files change together, they live together.
@@ -24,19 +24,15 @@
 
 - **Core practices** (apply by default):
   - **Correctness**: `await` every promise (no floating promises); never `array.forEach(async …)` — use `for…of` (sequential) or `Promise.all` (independent). Use `===`/`!==`. Guard edges explicitly — `null`/`undefined`/`NaN`, empty, `0`, negative, boundary — and never truthy-check a number that can validly be `0` (check `!= null`). Don't `!` or `?.` past a real modeling gap. Never do floating-point arithmetic on money — use integer minor-units or a decimal type. Wrap multi-step writes in one transaction so a partial failure leaves nothing half-written.
-  - **DRY**: refactor shared logic into a well-named unit in the correct boundary; never copy across features.
-  - **SRP**: each unit has one reason to change; split when scope grows.
   - **Readability**: flatten with early-return guard clauses instead of deep nesting; name magic numbers/string literals as constants; no boolean/positional flag arguments or long parameter lists — pass an options object; no dead or commented-out code.
-  - **No comments** unless capturing a non-obvious constraint, invariant, or reasoning that naming can't express.
   - **Error handling**: lower layers throw typed errors; handle at the top service/handler boundary — only the controller maps to HTTP. Never swallow in an empty/broad `catch` that loses the original error, and never return ambiguous nulls where an error should be explicit. Never forward `error.message`/`error.stack`/DB errors to responses.
   - **Reliability**: retry-safe flows, idempotency for duplicate delivery (idempotency keys / uniqueness constraints), timeout/backoff/circuit-breaking, graceful shutdown.
   - **Observability**: structured logs with context (requests, dependency calls, state transitions, failures, latency); never log secrets, tokens, PII, or full sensitive payloads.
-  - **Security**: treat all external input as untrusted; validate at the boundary (DTO decorators + `whitelist`/`forbidNonWhitelisted`, no mass assignment); enforce authn and re-check ownership/tenant scoping in the service (no IDOR); parameterized queries only — never interpolate user input into `query()`/`createQueryBuilder()`; never return raw entities; verify webhook signatures before processing; no `Math.random()`/MD5/SHA1 for security concerns; never leak stack traces/infra in responses.
+  - **Security** (in addition to the project-wide untrusted-input rule): validate at the boundary (DTO decorators + `whitelist`/`forbidNonWhitelisted`, no mass assignment); enforce authn and re-check ownership/tenant scoping in the service (no IDOR); parameterized queries only — never interpolate user input into `query()`/`createQueryBuilder()`; never return raw entities; verify webhook signatures before processing; no `Math.random()`/MD5/SHA1 for security concerns; never leak stack traces/infra in responses.
   - **Performance**: no N+1 (no per-row DB call inside a loop — batch/join); no unbounded lists (paginate) and stream large result sets; select only needed fields; no entity `eager: true`; reuse a module-level HTTP client (no `new HttpService()` per request); `Promise.all()` only for independent work and bound large fan-out with `p-limit`/chunking; close `QueryRunner`/streams in `finally`; keep heavy CPU/JSON work off the event loop.
 
-- **Naming**:
-  - Domain-aligned, no vague names. Files/folders kebab-case (`create-order.service.ts`).
-  - Classes: PascalCase nouns. Functions/methods: camelCase verbs. Booleans: `isX`/`hasX`/`canX`/`shouldX`.
+- **Naming** (in addition to the project-wide conventions):
+  - Classes: PascalCase nouns.
   - Constants: UPPER_SNAKE_CASE global, camelCase function-local.
   - Suffixes: DTOs `Request`/`Response`; API payloads `Api`; entities `Entity`; repositories `Repository`. Guards/filters/interceptors/validators/pipes named by intent.
 
@@ -175,12 +171,4 @@ Run this pass over every change before considering it done. It mirrors the lense
 - **Boundaries & naming**: no cross-feature imports; reused code promoted to the correct `shared/`/`laasy-commons` boundary; kebab-case files, `Request`/`Response`/`Api`/`Entity`/`Repository` suffixes, `isX`/`hasX` booleans.
 - **Tests**: co-located tests cover the happy path and the negative/edge branches with genuine assertions on real output — not mocks or always-true checks; named `should [action] when [condition]`.
 
-## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+See the root [AGENTS.md](../AGENTS.md) for the shared `graphify` usage rules.

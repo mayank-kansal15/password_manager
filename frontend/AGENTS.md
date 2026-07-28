@@ -1,30 +1,10 @@
 # Always follow these instructions
 - **Role**: Act as an experienced React + React Native developer writing production-ready code with a primary focus on correctness, maintainability, performance, and accessibility.
-- **Production-first**: correctness, maintainability, performance, accessibility.
-- **TypeScript by default**: strongly typed props, hook contracts, service inputs/outputs; avoid `any` (use `unknown` + narrowing).
-- **No `as unknown as <T>` on our own types** — it hides shape mismatches. Fix the underlying type instead: widen, narrow, add missing fields, or change the consumer's prop. Exception: third-party SDK boundaries.
-- Prefer simple, explicit, and highly readable code over brevity; prioritize clarity and understandability even if it requires extra lines, intermediate variables, or more verbose structure.
 
 - **Cross-platform by design (Web + React Native)**:
   - Keep **presentation** separate from **data fetching + business logic** so the non-UI logic is reusable across platforms.
   - UI layer = components, layout, platform widgets, accessibility, styling.
   - Logic layer = services, transformations, domain models, validation, state machines, pure utilities.
-
-- **Feature-based architecture with strict boundaries**:
-  - Organize code by **feature/page**. Each feature owns its UI + logic, co-located.
-  - Keep **cohesion** strict: if files change together, they live together.
-  - **Strict rule: NO cross-feature imports.**
-    - Code inside `features/<featureA>/...` must not import from `features/<featureB>/...`.
-    - Allowed imports for a feature: its own files + top-level `shared/**` only.
-    - Shared functionality must be moved into `shared/**` (or `features/<x>/shared/**` if it’s only reused within that feature).
-
-- **Shared code rule**:
-  - Put reusable cross-feature code in top-level `shared/` (services, clients, constants, design tokens, shared UI primitives, shared types).
-  - Large features may have `features/<x>/shared/` for reuse *within that feature only*.
-
-- **No comments by default**:
-  - Code must be self-explanatory via naming and structure.
-  - Only add comments when communicating non-obvious constraints/intent that cannot be expressed in code.
 
 - **Thinking in React (decompose UI)**:
   - Never implement a whole page in a single component file.
@@ -32,13 +12,6 @@
 
 - **Reuse & composition**:
   - Prefer composition to reuse UI and behavior; avoid page-specific logic leaking into reusable components.
-
-- **DRY + refactor policy**:
-  - Avoid duplication. If similar logic/UI already exists, refactor it into a reusable, well-named unit (component/hook/service/util) placed in the most cohesive shared location.
-
-- **Single Responsibility Principle (SRP)**:
-  - Components, hooks, services, and utils must have one clear reason to change.
-  - If a unit grows in scope, split it into smaller cohesive units.
 
 - **Async UI states**:
   - Always handle loading / error / empty / success states explicitly.
@@ -66,10 +39,7 @@
   - X-Content-Type-Options: nosniff, strong Referrer-Policy, restrictive Permissions-Policy
   - Validate file size/type client-side; Do: limit size, restrict MIME/types, handle failure states.
 
-- **NamingConvention**
-  - Use clear, domain-aligned naming conventions that reflect business terminology consistently across the codebase; avoid vague or missing leading names.
-  - File and folder name should be kebab case like `search-result.tsx`
-  - Functions: camelCase verbs (fetchBookings, mapApiToUi)
+- **NamingConvention** (in addition to the project-wide conventions in [AGENTS.md](../AGENTS.md)):
   - Event handlers: handleX (handleSubmit, handleClose)
   - Callback props: onX (onSubmit, onChange, onSelect)
 ---
@@ -198,12 +168,4 @@
 - Services/logic: unit test mapping, retry/error normalization, edge cases.
 - Keep tests co-located.
 
-## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+See the root [AGENTS.md](../AGENTS.md) for the shared `graphify` usage rules.
