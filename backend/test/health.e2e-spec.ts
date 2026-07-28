@@ -21,10 +21,10 @@ describe('Health (e2e)', () => {
     await app.close();
   });
 
-  it('should return ok status when requesting /api/v1/health', async () => {
+  it('should report the database as connected when requesting /api/v1/health', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/health');
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ status: 'ok' });
+    expect(response.body).toEqual({ status: 'ok', database: 'connected' });
   });
 });
