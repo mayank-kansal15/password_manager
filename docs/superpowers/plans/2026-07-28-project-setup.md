@@ -826,16 +826,19 @@ Create `frontend/tsconfig.node.json`:
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "outDir": "./node_modules/.tsc-out"
   },
   "include": ["vite.config.ts"]
 }
 ```
 
+(`outDir` matters here: `composite: true` requires emitting declaration output, and without an explicit `outDir` that output — `vite.config.js` / `vite.config.d.ts` — lands right next to `vite.config.ts` on every build. Pointing it into `node_modules/` keeps it out of the source tree without fighting `composite`'s requirement that emit stay enabled.)
+
 Create `frontend/vite.config.ts`:
 
 ```typescript
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
@@ -847,6 +850,8 @@ export default defineConfig({
   },
 });
 ```
+
+(`defineConfig` must come from `vitest/config`, not plain `vite` — Vite's own type doesn't know about the `test` field, so importing from `vite` fails `tsc -b` with "Object literal may only specify known properties, and 'test' does not exist in type 'UserConfigExport'".)
 
 Create `frontend/index.html`:
 
@@ -1137,7 +1142,7 @@ Run: `cd frontend && npm install`
 Update `frontend/vite.config.ts`:
 
 ```typescript
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
