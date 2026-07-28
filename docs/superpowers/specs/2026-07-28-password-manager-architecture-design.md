@@ -65,16 +65,19 @@ One Key-Encryption-Key (KEK), from env/secrets-manager, wraps every vault's Data
 - Pros: simplest possible; trivial sharing.
 - Cons: one leaked KEK decrypts *every* vault for *every* user — blast radius is the entire database.
 
-**B. Per-user KEK for private vaults, app-wide KEK for shared vaults** — *chosen*
-Each user's master password derives a personal KEK (Argon2id, unique per-user salt) that wraps the DEK of that user's *private* vaults. The KEK is held only in memory (Redis, TTL-bound to the session) while the user is logged in — never persisted to disk, never logged. The moment a vault is shared with another member, its DEK is re-wrapped under the app-wide KEK instead, so sharing stays a pure authorization operation (add a `VaultMember` row) with no asymmetric key-exchange or "recipient must be online to accept" problem.
-- Pros: the primary use case — a private vault — gets real per-user isolation; a leaked app-wide KEK alone cannot decrypt private vaults; sharing stays simple.
-- Cons: shared vaults still share the single-key blast radius (deliberate, documented trade-off). Solving that properly requires per-recipient asymmetric key wrapping — effectively E2E-encryption-level complexity, which was explicitly ruled out in favor of simplicity (§2).
+**B. Per-user KEK, DEKs wrapped per member via RSA keypairs** — *chosen*
+Each user's master password derives a personal KEK (Argon2id, unique per-user salt), held only in memory (Redis, TTL-bound to the session) while logged in — never persisted to disk, never logged. Every vault (private or shared) has one Data-Encryption-Key (DEK); that DEK is wrapped once per member using **that member's RSA public key**, not a symmetric KEK. This avoids the problem a naive symmetric-only design runs into: wrapping a DEK for a new member with their personal KEK would require their KEK to be in memory, which only happens while *they* are logged in — so the owner couldn't share a vault with a family member who's currently offline. Wrapping with the recipient's public key instead removes that constraint entirely, because a public key is always available in the clear.
+- Pros: private *and* shared vaults get real per-user-rooted protection — there is no single key anywhere in the system whose leak exposes more than one vault. Sharing with an offline family member works without falling back to a shared key. Removing a member is instant (delete their wrap row) since nothing ever left the server for a client to cache.
+- Cons: more moving parts than a symmetric-only design — keypair generation/storage per user, RSA-OAEP wrap/unwrap in the crypto service, and a `VaultKeyWrap` table. Still entirely server-side (no client crypto, no offline-acceptance protocol), so it doesn't cross into zero-knowledge/E2E complexity (§2).
 
 **Mechanics:**
-- Signup: generate a random per-user salt (`kekSalt`). Store `masterPasswordHash` (Argon2id, login verification only) and, separately, derive the KEK from the same password + `kekSalt` — the login hash and the KEK are derived with different salts/parameters so one is never reconstructible from the other.
-- Vault creation: server generates a random 256-bit DEK; wraps it (AES-256-GCM) with the owning user's KEK (private vault) or the app-wide KEK (shared vault); stores `wrappedDek`/`iv`/`authTag` directly on the vault row (§8). There is exactly one DEK wrap per vault, never one per member — sharing only flips which key performed that one wrap.
-- Secret read/write: server unwraps the vault's DEK (using the live in-memory KEK for private vaults, or the app-wide KEK for shared vaults) and encrypts/decrypts the secret's sensitive field values (AES-256-GCM) on the fly. Plaintext key material never touches application logs.
-- Session end / logout / auto-lock: KEK is evicted from Redis immediately.
+- Signup: generate a random per-user salt (`kekSalt`) and derive the KEK from the master password + `kekSalt`. Also generate an RSA-2048 keypair: `publicKey` is stored in the clear on `User`; the private key is encrypted with the KEK (AES-256-GCM) and stored as `wrappedPrivateKey`. Store `masterPasswordHash` (Argon2id, login verification only) separately from the KEK derivation — different salts/parameters, so one is never reconstructible from the other.
+- Vault creation: server generates a random 256-bit DEK and wraps it (RSA-OAEP) with the owner's public key, creating one `VaultKeyWrap(vaultId, userId, wrappedDek)` row. A private vault has exactly one such row.
+- Sharing: the owner (online, KEK/private key live) unwraps the vault DEK using their own wrap row, then creates a new `VaultKeyWrap` row for the invitee, wrapped with **the invitee's public key**. No action or online presence is required from the invitee to grant access.
+- Secret read/write: server unwraps the caller's `VaultKeyWrap` row for that vault (RSA-OAEP, using their in-memory private key) to get the DEK, then encrypts/decrypts the secret's sensitive field values with it (AES-256-GCM). Same code path for private and shared vaults — membership just determines which wrap row exists.
+- Revoking access: delete the member's `VaultKeyWrap` row. Deferred hardening (not built now): rotating the DEK and re-wrapping for remaining members, to protect against a removed member having already exfiltrated the DEK during legitimate access.
+- Master password change: re-derive the KEK from the new password and re-encrypt `wrappedPrivateKey` under it. The RSA keypair itself doesn't change, so no vault DEKs need re-wrapping.
+- Session end / logout / auto-lock: KEK and decrypted private key are evicted from Redis immediately.
 
 ## 6. Alternative 3 — Secrets/templates data model
 
@@ -94,9 +97,10 @@ Only plaintext metadata is searchable server-side: `title`, `username`, `website
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| `User` | id, email, masterPasswordHash, kekSalt, argon2Params | Login + KEK derivation inputs kept separate |
-| `Vault` | id, ownerId, name, isShared, wrappedDek, dekIv, dekAuthTag | `isShared` flips DEK wrap from personal KEK to app-wide KEK |
+| `User` | id, email, masterPasswordHash, kekSalt, argon2Params, publicKey, wrappedPrivateKey | Login + KEK derivation inputs kept separate from the RSA keypair used for vault-key wrapping |
+| `Vault` | id, ownerId, name, isShared | `isShared` is now a query/UI convenience flag only — decoupled from key management |
 | `VaultMember` | vaultId, userId, role (`owner`\|`editor`\|`viewer`), invitedAt | Pure ACL row; drives all authorization checks |
+| `VaultKeyWrap` | vaultId, userId, wrappedDek, algorithm | One row per member with access; DEK wrapped with that member's RSA public key |
 | `Template` | id, name, isBuiltIn, ownerId (nullable for built-ins), fieldsSchema (JSONB) | `fieldsSchema` = ordered `{key,label,fieldType,isSensitive}[]` |
 | `Secret` | id, vaultId, templateId, title, username, websiteUrl, folderId, encryptedFields (JSONB), searchVector | Only non-sensitive metadata is plaintext |
 | `Tag` / `SecretTag` | id/name; join table | Many-to-many |
@@ -107,7 +111,9 @@ Only plaintext metadata is searchable server-side: `title`, `username`, `website
 ## 9. Security measures
 
 - Argon2id for both master-password verification and KEK derivation (memory-hard, GPU-resistant).
-- AES-256-GCM for all field-level and DEK-wrap encryption (authenticated encryption — tampering is detected, not just confidentiality).
+- AES-256-GCM for all field-level encryption and for wrapping each user's RSA private key — authenticated encryption, so tampering is detected, not just confidentiality.
+- RSA-OAEP (2048-bit) for wrapping vault DEKs per member — OAEP padding is the standard, padding-oracle-resistant choice for RSA key wrapping.
+- A user's decrypted RSA private key lives only in memory (Redis, TTL-bound to the session) alongside their KEK — never persisted, never logged.
 - JWT access + refresh tokens, verified in middleware per existing convention; refresh rotation with revocation list in Redis.
 - Auto-lock after configurable inactivity: evicts the in-memory KEK, forcing re-authentication to decrypt anything further.
 - Rate limiting + lockout on login attempts (`nestjs-throttler` backed by Redis).
@@ -138,10 +144,10 @@ Only plaintext metadata is searchable server-side: `title`, `username`, `website
 
 Per the requirements doc's own instruction not to build everything upfront:
 
-1. Auth + personal vault + secret CRUD (built-in "website account" template only, Alt B encryption for private vaults).
+1. Auth + personal vault + secret CRUD (built-in "website account" template only; KEK derivation, RSA keypair generation, and per-member DEK wrapping for private vaults).
 2. Templates: built-in set + custom templates/custom fields.
 3. Search, folders, tags.
-4. Vault sharing + roles + audit log (DEK re-wrap to app-wide key on share).
+4. Vault sharing + roles + audit log (additional `VaultKeyWrap` row per invited member, wrapped with their public key).
 5. Google Drive backup/restore (scheduled + manual).
 6. PWA polish + enhancements (password generator, strength meter, clipboard auto-clear, auto-lock, dark mode, import/export).
 
@@ -152,5 +158,6 @@ Each phase gets its own implementation plan via the writing-plans skill rather t
 - Zero-knowledge/E2E encryption (ruled out in favor of server-side encryption — §2, §5).
 - Native mobile app (PWA only).
 - Multi-tenant SaaS concerns: autoscaling, multi-region, CDN, per-tenant isolation.
-- Asymmetric per-recipient key wrapping for shared vaults (accepted trade-off in §5).
+- DEK rotation + re-wrap on member removal from a shared vault (hardening item noted in §5, deferred until needed).
+- RSA keypair rotation independent of a master-password change (not needed yet — rotating only matters if a private key itself is suspected compromised).
 - Background job queue (BullMQ) — deferred behind the `BackupQueue` interface until actually needed.
