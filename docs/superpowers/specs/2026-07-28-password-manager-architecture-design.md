@@ -2,7 +2,7 @@
 
 Status: Approved
 Date: 2026-07-28
-Requirements: [knowledge_base/requirements.md](../../../knowledge_base/requirements.md)
+Requirements: [knowledge_base/requirements.md](../../requirements.md)
 
 ## 1. Goal & scope
 
