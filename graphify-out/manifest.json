@@ -1,8 +1,8 @@
 {
   ".claude/settings.json": {
-    "mtime": 1785221048.511633,
-    "ast_hash": "bfc470d9a5e251f872e1e76bd547e8a9",
-    "semantic_hash": "bfc470d9a5e251f872e1e76bd547e8a9"
+    "mtime": 1785223573.0262096,
+    "ast_hash": "1ecbbfff7adf6136b5964e5a54af873d",
+    "semantic_hash": ""
   },
   "backend/.eslintrc.js": {
     "mtime": 1785220599.4104178,
@@ -159,11 +159,6 @@
     "ast_hash": "6b8515db379a1b929e1a87401fa3d25e",
     "semantic_hash": "6b8515db379a1b929e1a87401fa3d25e"
   },
-  ".claude/CLAUDE.md": {
-    "mtime": 1785221048.509495,
-    "ast_hash": "9b31786b637be3c13978bec4c2330752",
-    "semantic_hash": "9b31786b637be3c13978bec4c2330752"
-  },
   ".claude/skills/graphify/SKILL.md": {
     "mtime": 1785221048.5090525,
     "ast_hash": "dfb0a6554c4af62df6effc61c6c7d245",
@@ -215,9 +210,9 @@
     "semantic_hash": "293b9351d95591ba56f9c83523e7fbf2"
   },
   "CLAUDE.md": {
-    "mtime": 1785221048.5106742,
-    "ast_hash": "a9c697eaa5ceb61d61c4bd74ca4f5ed9",
-    "semantic_hash": "a9c697eaa5ceb61d61c4bd74ca4f5ed9"
+    "mtime": 1785223549.811703,
+    "ast_hash": "97c4720cbff018f673ede9517fa01b16",
+    "semantic_hash": ""
   },
   "README.md": {
     "mtime": 1785211846.4567554,

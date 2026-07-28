@@ -1,12 +1,18 @@
-# Graph Report - .  (2026-07-28)
+# Graph Report - password_manager  (2026-07-28)
 
 ## Corpus Check
-- Corpus is ~23,621 words - fits in a single context window. You may not need a graph.
+- 51 files · ~23,486 words
+- Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 366 nodes · 395 edges · 27 communities (24 shown, 3 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.8)
-- Token cost: 0 input · 225,051 output
+- 365 nodes · 392 edges · 26 communities (23 shown, 3 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.79)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `8fa4d75d`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Frontend Dev Tooling & Lint Config
@@ -20,7 +26,6 @@
 - Health Check Endpoint
 - Backend TypeScript Config
 - Frontend Package Dependencies & Scripts
-- graphify Extraction Spec & Rules
 - Product Requirements & Data Model Decisions
 - Frontend Vite/Node TS Config
 - Backend Build TS Config
@@ -34,7 +39,7 @@
 ## God Nodes (most connected - your core abstractions)
 1. `compilerOptions` - 18 edges
 2. `compilerOptions` - 16 edges
-3. `graphify Skill Pipeline (/graphify)` - 13 edges
+3. `graphify Skill Pipeline (/graphify)` - 12 edges
 4. `scripts` - 11 edges
 5. `LoggerService` - 10 edges
 6. `Password Manager Architecture Design Spec` - 10 edges
@@ -46,14 +51,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `SQS Delegator Pattern (QueueConsumerService -> QueueEventRegistry -> Delegators)` --semantically_similar_to--> `BackupQueue Interface Abstraction`  [INFERRED] [semantically similar]
   backend/AGENTS.md → docs/superpowers/specs/2026-07-28-password-manager-architecture-design.md
-- `Root CLAUDE.md graphify Rules` --conceptually_related_to--> `graphify Directive (.claude/CLAUDE.md)`  [EXTRACTED]
-  CLAUDE.md → .claude/CLAUDE.md
 - `Password Manager Root CLAUDE.md` --references--> `Project-Wide Guidelines (AGENTS.md)`  [EXTRACTED]
   CLAUDE.md → AGENTS.md
 - `Task 1: Backend NestJS Scaffold + Health Endpoint` --references--> `Backend Development Guidelines (backend/AGENTS.md)`  [EXTRACTED]
   docs/superpowers/plans/2026-07-28-project-setup.md → backend/AGENTS.md
 - `Decision: Per-User KEK + Per-Member RSA DEK Wrapping` --conceptually_related_to--> `Auth via Middleware, Not Guards`  [EXTRACTED]
   docs/superpowers/specs/2026-07-28-password-manager-architecture-design.md → backend/AGENTS.md
+- `index.html App Shell (Vite Entry + PWA Meta)` --shares_data_with--> `Task 4: PWA Manifest, Service Worker, Installable Icons`  [INFERRED]
+  frontend/index.html → docs/superpowers/plans/2026-07-28-project-setup.md
 
 ## Import Cycles
 - None detected.
@@ -63,7 +68,7 @@
 - **Per-User KEK / RSA Vault-Key-Wrap Key Management Scheme** — docs_superpowers_specs_2026_07_28_password_manager_architecture_design_per_user_kek_rsa_wrap, docs_superpowers_specs_2026_07_28_password_manager_architecture_design_vault_key_wrap_entity, docs_superpowers_specs_2026_07_28_password_manager_architecture_design_vault_entities, docs_superpowers_specs_2026_07_28_password_manager_architecture_design_server_side_encryption [EXTRACTED 0.95]
 - **Root/Backend/Frontend AGENTS.md + CLAUDE.md Guideline Hierarchy** — agents_project_wide_guidelines, backend_agents_backend_guidelines, frontend_agents_frontend_guidelines, claude_password_manager_root, backend_claude_backend_root, frontend_claude_frontend_root [EXTRACTED 1.00]
 
-## Communities (27 total, 3 thin omitted)
+## Communities (26 total, 3 thin omitted)
 
 ### Community 0 - "Frontend Dev Tooling & Lint Config"
 Cohesion: 0.05
@@ -86,8 +91,8 @@ Cohesion: 0.08
 Nodes (25): dependencies, class-transformer, class-validator, dotenv, @nestjs/common, @nestjs/core, @nestjs/platform-express, @nestjs/typeorm (+17 more)
 
 ### Community 5 - "graphify Ingest & Automation Docs"
-Cohesion: 0.09
-Nodes (24): graphify Directive (.claude/CLAUDE.md), graphify add & --watch Reference, graphify add <url> (Ingest Into Corpus), graphify --watch (Auto-Rebuild on File Change), GitHub Clone & Cross-Repo Merge Reference, graphify merge-graphs CLI, graphify claude install (Native CLAUDE.md Integration), Commit Hook & CLAUDE.md Integration Reference (+16 more)
+Cohesion: 0.05
+Nodes (39): graphify add & --watch Reference, graphify add <url> (Ingest Into Corpus), graphify --watch (Auto-Rebuild on File Change), graphify Extra Exports & Benchmark Reference, graphify --mcp Stdio Server, Confidence Score Rubric (EXTRACTED/INFERRED/AMBIGUOUS), graphify Extraction Subagent Prompt Spec, Hyperedges Rule (3+ Co-Participating Nodes) (+31 more)
 
 ### Community 6 - "Frontend TypeScript Config"
 Cohesion: 0.09
@@ -108,10 +113,6 @@ Nodes (18): compilerOptions, allowSyntheticDefaultImports, baseUrl, declaration,
 ### Community 10 - "Frontend Package Dependencies & Scripts"
 Cohesion: 0.11
 Nodes (18): dependencies, react, react-dom, react-router-dom, name, private, scripts, build (+10 more)
-
-### Community 11 - "graphify Extraction Spec & Rules"
-Cohesion: 0.12
-Nodes (16): graphify Extra Exports & Benchmark Reference, graphify --mcp Stdio Server, Confidence Score Rubric (EXTRACTED/INFERRED/AMBIGUOUS), graphify Extraction Subagent Prompt Spec, Hyperedges Rule (3+ Co-Participating Nodes), Node ID Format Rule ({stem}_{entity}), semantically_similar_to Edge Rule, graph.json Shrink Guard (#479) (+8 more)
 
 ### Community 12 - "Product Requirements & Data Model Decisions"
 Cohesion: 0.18
@@ -138,7 +139,7 @@ Cohesion: 0.60
 Nodes (4): brandColor, chunk(), crc32(), generateSolidPng()
 
 ## Knowledge Gaps
-- **170 isolated node(s):** `$schema`, `collection`, `sourceRoot`, `deleteOutDir`, `name` (+165 more)
+- **171 isolated node(s):** `$schema`, `collection`, `sourceRoot`, `deleteOutDir`, `name` (+166 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -147,12 +148,12 @@ _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `devDependencies` connect `Backend Dev Tooling & Test Config` to `Backend Jest Test Configuration`?**
   _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Why does `graphify Skill Pipeline (/graphify)` connect `graphify Ingest & Automation Docs` to `graphify Extraction Spec & Rules`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Why does `dependencies` connect `Backend Runtime Dependencies` to `Backend Jest Test Configuration`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `devDependencies` connect `Frontend Dev Tooling & Lint Config` to `Frontend Package Dependencies & Scripts`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **What connects `$schema`, `collection`, `sourceRoot` to the rest of the system?**
-  _170 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _171 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Frontend Dev Tooling & Lint Config` be split into smaller, more focused modules?**
   _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
 - **Should `Backend Dev Tooling & Test Config` be split into smaller, more focused modules?**
