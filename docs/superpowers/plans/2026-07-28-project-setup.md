@@ -51,7 +51,7 @@ Create `backend/package.json`:
     "start:dev": "nest start --watch",
     "lint": "eslint \"{src,test}/**/*.ts\" --fix",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "test": "jest",
+    "test": "jest --passWithNoTests",
     "test:e2e": "NODE_ENV=test jest --config test/jest-e2e.json --runInBand"
   },
   "dependencies": {
